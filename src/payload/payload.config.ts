@@ -169,6 +169,33 @@ if (process.env.BLOB_READ_WRITE_TOKEN) {
   )
 }
 
+/*
+ * Sin adaptador remoto en producción, Payload guarda en el disco de Vercel —que
+ * es efímero— y sirve los archivos por `/api/media/file/...`, una ruta que en
+ * producción no encuentra nada. El sitio arranca, el panel no protesta, y TODAS
+ * las imágenes fallan.
+ *
+ * Ese modo de fallo ya nos costó un despliegue: se detecta tarde y la URL rota
+ * no dice por qué. Mejor no arrancar, con el motivo escrito.
+ */
+if (process.env.NODE_ENV === 'production' && storagePlugins.length === 0) {
+  throw new Error(
+    [
+      'Sin almacenamiento remoto configurado en producción.',
+      '',
+      'Los archivos irían al disco de Vercel, que se borra en cada despliegue,',
+      'y todas las imágenes darían error.',
+      '',
+      'Define BLOB_READ_WRITE_TOKEN (Vercel > Storage > conecta el store de Blob',
+      'a ESTE proyecto), o las variables S3_BUCKET + S3_ACCESS_KEY_ID +',
+      'S3_SECRET_ACCESS_KEY si usas R2 o Supabase.',
+      '',
+      'Recuerda REDESPLEGAR después de añadir la variable: los despliegues ya',
+      'hechos no la recogen solos.',
+    ].join('\n'),
+  )
+}
+
 /**
  * Sin PAYLOAD_SECRET no se pueden firmar las cookies de sesión del panel. Se
  * falla en el arranque con un mensaje claro en lugar de dejar que Payload
