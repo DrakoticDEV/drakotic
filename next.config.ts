@@ -17,42 +17,68 @@ import type { NextConfig } from 'next'
  * derivado de `S3_ENDPOINT`, para no romper una instalación con Supabase que
  * todavía no declare la variable nueva.
  */
-function mediaPattern(): { hostname: string; pathname: string } | null {
-  /*
-    Vercel Blob sirve desde `<store-id>.public.blob.vercel-storage.com`, y el
-    id del store lo genera Vercel: no se puede declarar a mano. Se abre el
-    comodín de subdominio sobre ese host, que es el que usa el adaptador.
-  */
-  if (process.env.BLOB_READ_WRITE_TOKEN) {
-    return { hostname: '**.public.blob.vercel-storage.com', pathname: '/**' }
-  }
+type Patron = { protocol: 'https'; hostname: string; pathname: string }
 
+/**
+ * Hosts de imagen permitidos por el optimizador de Next.
+ *
+ * `next/image` devuelve **400** ante cualquier host no declarado aquí, y esta
+ * lista se resuelve en tiempo de COMPILACIÓN.
+ *
+ * ── El fallo que corrige esto ──────────────────────────────────────────────
+ *
+ * La versión anterior solo añadía el host de Vercel Blob si existía
+ * `BLOB_READ_WRITE_TOKEN` al compilar. Es una dependencia falsa: la lista de
+ * hosts permitidos no es un secreto, y atarla a uno provocó un fallo difícil de
+ * leer en producción.
+ *
+ * Al conectar el store DESPUÉS del despliegue, las páginas se regeneraron con
+ * URLs de Blob —el adaptador ya tenía el token en ejecución— pero `remotePatterns`
+ * seguía siendo el del build anterior, sin ese host. Resultado: las imágenes
+ * aparecían un instante y el optimizador las rechazaba con 400.
+ *
+ * El host de Blob se declara SIEMPRE. No expone nada: es un patrón público, y
+ * sin token la aplicación no puede escribir en él de todos modos.
+ */
+function patronesDeMedia(): Patron[] {
+  const patrones: Patron[] = [
+    /*
+      Vercel Blob sirve desde `<store-id>.public.blob.vercel-storage.com`, y el
+      id lo genera Vercel: no se puede declarar a mano, de ahí el comodín.
+    */
+    { protocol: 'https', hostname: '**.public.blob.vercel-storage.com', pathname: '/**' },
+  ]
+
+  /*
+    Alternativa S3 (Cloudflare R2, Supabase). `MEDIA_PUBLIC_URL` manda cuando
+    existe, porque el host público no siempre coincide con el endpoint S3: R2
+    sirve por un dominio propio, y Supabase bajo `/storage/v1/object/public/`.
+  */
   const publicUrl = process.env.MEDIA_PUBLIC_URL
   if (publicUrl) {
     try {
       const url = new URL(publicUrl)
-      // La ruta declarada se respeta y se abre con `**`; si no hay ruta, se
-      // permite todo el host, que es el caso de un dominio dedicado a media.
       const base = url.pathname.replace(/\/+$/, '')
-      return { hostname: url.hostname, pathname: `${base}/**` }
+      patrones.push({ protocol: 'https', hostname: url.hostname, pathname: `${base}/**` })
     } catch {
-      return null
+      // URL mal formada: se ignora en lugar de tumbar el build.
+    }
+  } else if (process.env.S3_ENDPOINT) {
+    try {
+      patrones.push({
+        protocol: 'https',
+        hostname: new URL(process.env.S3_ENDPOINT).hostname,
+        pathname: '/storage/v1/object/public/**',
+      })
+    } catch {
+      // Igual que arriba.
     }
   }
 
-  const endpoint = process.env.S3_ENDPOINT
-  if (!endpoint) return null
-  try {
-    return {
-      hostname: new URL(endpoint).hostname,
-      pathname: '/storage/v1/object/public/**',
-    }
-  } catch {
-    return null
-  }
+  return patrones
 }
 
-const remoteMedia = mediaPattern()
+const remoteMedia = patronesDeMedia()
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
@@ -75,9 +101,7 @@ const nextConfig: NextConfig = {
     // script se ejecute, así que el riesgo queda cubierto.
     dangerouslyAllowSVG: true,
     contentDispositionType: 'attachment',
-    remotePatterns: remoteMedia
-      ? [{ protocol: 'https', hostname: remoteMedia.hostname, pathname: remoteMedia.pathname }]
-      : [],
+    remotePatterns: remoteMedia,
   },
 
   experimental: {
