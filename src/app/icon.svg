@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!--
+    Marca reducida: la D de Drakotic sobre el violeta de marca, con el punto
+    ember del dragón. Es una sola forma geométrica y una letra, no una
+    ilustración de dragón dibujada a mano.
+  -->
+  <rect width="64" height="64" rx="14" fill="#6254e7"/>
+  <path
+    d="M20 16h11.5c9.4 0 16.5 6.6 16.5 16s-7.1 16-16.5 16H20V16Zm8.5 7.5v17h3c5 0 8.4-3.4 8.4-8.5s-3.4-8.5-8.4-8.5h-3Z"
+    fill="#ffffff"
+  />
+  <circle cx="50" cy="19" r="4.5" fill="#ff7426"/>
+</svg>

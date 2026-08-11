@@ -1,0 +1,53 @@
+/**
+ * Ajustes visuales del panel de Payload.
+ *
+ * ── Qué se rompió antes y por qué ─────────────────────────────────────────
+ *
+ * La versión anterior declaraba en `:root`, sin distinguir tema:
+ *
+ *   :root { --theme-elevation-0: #08070c; --color-base-800: #1a1236; }
+ *
+ * `--theme-elevation-0` es el blanco de las superficies en el tema CLARO de
+ * Payload. Forzarlo a casi-negro para ambos temas dejaba en negro los paneles
+ * que lo usan como fondo — entre ellos las tarjetas de vista previa de la
+ * pestaña de SEO, que quedaban con texto oscuro sobre fondo oscuro e
+ * ilegibles.
+ *
+ * También pisaba `--theme-success-500` con el violeta de marca. Ese token es
+ * el color de "operación correcta": convertirlo en violeta hace que un aviso de
+ * guardado se confunda con un elemento de marca. Los colores semánticos se
+ * dejan como están.
+ *
+ * ── Regla de este archivo ────────────────────────────────────────────────
+ *
+ * 1. Nada en `:root`. Cada override va dentro de su tema.
+ * 2. Solo tokens de SUPERFICIE y de acento. Nunca semánticos (success, error,
+ *    warning) ni de layout.
+ * 3. Ningún selector de componente interno de Payload salvo los documentados,
+ *    para que una actualización no rompa el panel.
+ */
+
+/* ── Tema oscuro: se alinea con las superficies del sitio público ─────────── */
+html[data-theme='dark'] {
+  --theme-bg: #08070c;
+  --theme-elevation-0: #08070c;
+  --theme-elevation-50: #0d0c12;
+  --theme-elevation-100: #14131c;
+  --theme-elevation-150: #1d1b28;
+}
+
+/* ── Tema claro: se deja el de Payload intacto ────────────────────────────
+   Es legible, accesible y mantenido por ellos. Tocarlo solo añade riesgo. */
+
+/* ── Acento de marca en la acción primaria ────────────────────────────────
+   Se aplica al botón primario y a los estados de foco, no a tokens
+   semánticos. Blanco sobre #6254e7 da 5.30:1 → WCAG AA. */
+.btn--style-primary .btn__content,
+.btn--style-primary {
+  --color-base-800: #6254e7;
+  --color-base-850: #4f3fd4;
+}
+
+:where(html[data-theme='dark'], html[data-theme='light']) .btn--style-primary:not(:disabled):hover {
+  background-color: #4f3fd4;
+}

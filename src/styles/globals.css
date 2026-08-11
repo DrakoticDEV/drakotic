@@ -1,0 +1,1199 @@
+@import 'tailwindcss';
+
+/**
+ * Fuera del escaneo: los directorios de skills.
+ *
+ * Tailwind v4 rastrea la raíz del proyecto buscando nombres de clase, y esos
+ * directorios contienen scripts de análisis de CSS con cadenas como
+ * `background-color: var(…)` escritas con puntos suspensivos literales. Tailwind
+ * las tomaba por clases reales y emitía una regla con un valor inválido, lo que
+ * hacía fallar el parseo de TODA la hoja de estilos: el sitio devolvía 500 en
+ * cualquier ruta.
+ *
+ * No son código de la aplicación —son herramientas de desarrollo— así que no
+ * tienen nada que aportar al escaneo.
+ *
+ * Corolario para quien documente utilidades aquí o en componentes: no escribas
+ * nombres de clase de Tailwind con paréntesis y puntos suspensivos en un
+ * comentario. El escáner no distingue comentario de código.
+ */
+@source not "../../.claude";
+@source not "../../.agents";
+
+/* ============================================================================
+   DRAKOTIC — DESIGN TOKENS
+   ----------------------------------------------------------------------------
+   Un solo acento: el violeta de marca (#6254e7, tomado del sitio actual).
+   El ámbar/ember del dragón NO es un segundo acento: se reserva para la marca
+   y para exactamente un momento por página. Ver DESIGN.md.
+
+   Los neutrales tienen undertone violeta para que la paleta sea UNA familia,
+   no "gris frío + acento violeta pegado encima".
+   ========================================================================== */
+
+@theme {
+  /* ── Acento de marca ──────────────────────────────────────────────────────
+     500 es el color núcleo: texto BLANCO sobre 500 = 5.30:1 (AA ✓).
+     300 es el único tono válido para texto violeta sobre fondo oscuro:
+     #9289f1 sobre #08070c = 6.63:1 (AA ✓). Usar 500 como texto sobre oscuro
+     da 3.75:1 y NO pasa. */
+  --color-brand-50: #f2f1fe;
+  --color-brand-100: #e6e4fd;
+  --color-brand-200: #cfcafb;
+  --color-brand-300: #9289f1;
+  --color-brand-400: #7a6dec;
+  --color-brand-500: #6254e7;
+  --color-brand-600: #4f3fd4;
+  --color-brand-700: #4132ad;
+  --color-brand-800: #402978;
+  --color-brand-900: #2a1d55;
+  --color-brand-950: #1a1236;
+
+  /* ── Ember (fuego del dragón) — uso restringido ───────────────────────── */
+  --color-ember-400: #ffa25e;
+  --color-ember-500: #ff7426;
+  --color-ember-600: #e85d10;
+  --color-gold-500: #f0ac0e;
+
+  /* ── Neutrales con undertone violeta ─────────────────────────────────── */
+  --color-ink-50: #f8f8fb;
+  --color-ink-100: #f1f0f6;
+  --color-ink-200: #e3e2ec;
+  --color-ink-300: #cbc9d8;
+  --color-ink-400: #9a97ad;
+  --color-ink-500: #6e6b82;
+  --color-ink-600: #514e63;
+  --color-ink-700: #3b3950;
+  --color-ink-800: #24222f;
+  --color-ink-900: #14131c;
+  --color-ink-950: #0d0c12;
+  --color-ink-1000: #08070c;
+
+  /* ── Tipografía ────────────────────────────────────────────────────────── */
+  --font-display: var(--font-sora), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  /* `font-mono` se usa en micro-etiquetas y métricas, no en código: apunta a
+     Geist con cifras tabulares. Ahorra una familia entera (23 KB) en la ruta
+     crítica y a 11 px en mayúsculas con tracking la diferencia no se percibe. */
+  --font-mono: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  /* El `<code>` de los artículos sí necesita mono real: la del sistema, 0 KB. */
+  --font-code: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Segoe UI Mono', monospace;
+
+  /* Escala fluida: clamp() para que no haya saltos entre breakpoints.
+     El display arranca en 2.5rem móvil y llega a 4.5rem en desktop — nunca
+     text-8xl de arranque, que produce títulos de 4 líneas. */
+  --text-display-xl: clamp(2.75rem, 1.5rem + 5vw, 5rem);
+  --text-display-xl--line-height: 1.02;
+  --text-display-xl--letter-spacing: -0.035em;
+  --text-display-xl--font-weight: 600;
+
+  --text-display-lg: clamp(2.25rem, 1.4rem + 3.4vw, 3.75rem);
+  --text-display-lg--line-height: 1.06;
+  --text-display-lg--letter-spacing: -0.03em;
+  --text-display-lg--font-weight: 600;
+
+  --text-display-md: clamp(1.875rem, 1.3rem + 2.2vw, 2.75rem);
+  --text-display-md--line-height: 1.1;
+  --text-display-md--letter-spacing: -0.025em;
+  --text-display-md--font-weight: 600;
+
+  --text-display-sm: clamp(1.5rem, 1.2rem + 1.2vw, 2rem);
+  --text-display-sm--line-height: 1.15;
+  --text-display-sm--letter-spacing: -0.02em;
+  --text-display-sm--font-weight: 600;
+
+  --text-lead: 1.125rem;
+  --text-lead--line-height: 1.6;
+  --text-lead--letter-spacing: -0.01em;
+
+  --text-label: 0.6875rem;
+  --text-label--line-height: 1;
+  --text-label--letter-spacing: 0.16em;
+  --text-label--font-weight: 500;
+
+  /* ── Radios — regla documentada y única ────────────────────────────────
+     botones = pill · cards/paneles = 16px · inputs = 10px · badges = pill
+     Nada fuera de esta regla. */
+  /* Altura del header fijo. Las cabeceras de página lo suman a su padding
+     superior para no quedar debajo de la barra. */
+  --header-h: 68px;
+
+  --radius-card: 1rem;
+  --radius-panel: 1.25rem;
+  --radius-input: 0.625rem;
+
+  /* ── Sombras tintadas al hue del fondo (nunca negro puro) ─────────────── */
+  --shadow-subtle: 0 1px 2px 0 rgb(26 18 54 / 0.06);
+  --shadow-raised:
+    0 1px 2px -1px rgb(26 18 54 / 0.08), 0 4px 12px -2px rgb(26 18 54 / 0.08);
+  --shadow-float:
+    0 2px 4px -2px rgb(26 18 54 / 0.1), 0 12px 32px -8px rgb(26 18 54 / 0.14);
+  --shadow-brand: 0 8px 28px -8px rgb(98 84 231 / 0.45);
+
+  /* ── Motion — curvas y duraciones compartidas ──────────────────────────
+     Una sola fuente de verdad: los componentes importan de lib/motion.ts,
+     que refleja exactamente estos valores. */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-in-out-soft: cubic-bezier(0.65, 0, 0.35, 1);
+
+  --animate-marquee: marquee 42s linear infinite;
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+  --animate-breathe: breathe 5s ease-in-out infinite;
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    /* -50% porque el track duplica su contenido: loop sin salto visible. */
+    transform: translateX(-50%);
+  }
+}
+
+/* Entrada del contenido del primer viewport, en CSS puro.
+   Arranca en el primer pintado sin esperar a que hidrate JavaScript, que es lo
+   que hundía el LCP en móvil: con Motion, el hero permanecía invisible hasta
+   que el bundle se evaluaba (varios segundos con CPU limitada). */
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/**
+ * EL MOMENTO AUTORIZADO.
+ *
+ * La imagen del hero se abre barriendo desde el borde derecho, con un desenfoque
+ * que se disipa y una escala mínima que se asienta. Es el único gesto de motion
+ * con protagonismo del sitio: el piso de calidad pide un momento autorizado, no
+ * la misma entrada repetida en cada sección.
+ *
+ * Va más allá de transform+opacity a propósito —`clip-path` y `filter` están en
+ * la paleta— y sigue siendo suave porque son solo dos propiedades sobre un único
+ * elemento compuesto, no sobre decenas de nodos.
+ */
+@keyframes hero-sweep {
+  from {
+    clip-path: inset(0 0 0 100%);
+    filter: blur(14px);
+    transform: scale(1.04);
+  }
+  to {
+    clip-path: inset(0 0 0 0%);
+    filter: blur(0);
+    transform: scale(1);
+  }
+}
+
+/* Entrada de página. Se dispara al remontar template.tsx en cada navegación. */
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes reveal-left {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/**
+ * Luz viajando por las rutas de la escena de nodos.
+ *
+ * `offset-path` mueve el punto a lo largo de una recta declarada en CSS: lo
+ * resuelve el compositor y no toca el hilo principal. Con `animate` de JS serían
+ * 60 actualizaciones por segundo por cada punto.
+ */
+@keyframes node-travel {
+  from {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  to {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+
+/* ── Escena del hero ───────────────────────────────────────────────────────
+   La referencia compone su hero con ~31 SVG sueltos apilados en absoluto y los
+   anima con @keyframes en bucle: sin Lottie, sin canvas, sin video. Verificado
+   en su chunk `464a55252379a3501946.js`.
+
+   Aquí se replica el MECANISMO, no los activos. Tres keyframes parametrizados
+   por custom properties cubren toda la escena: cada capa declara su amplitud,
+   su periodo y su desfase, y el compositor resuelve el resto. Una regla por
+   efecto en lugar de una por elemento. */
+
+@keyframes scene-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, calc(var(--lift, 8px) * -1), 0);
+  }
+}
+
+@keyframes scene-pulse {
+  0%,
+  100% {
+    opacity: var(--pulse-min, 0.25);
+    transform: scale(1);
+  }
+  50% {
+    opacity: var(--pulse-max, 0.7);
+    transform: scale(var(--pulse-scale, 1.35));
+  }
+}
+
+/* Parpadeo corto y espaciado: la mayor parte del ciclo está apagado, así el ojo
+   lo lee como un evento puntual (un mensaje que entra) y no como un latido. */
+@keyframes scene-blink {
+  0%,
+  62%,
+  100% {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+  70%,
+  86% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Entrada de la escena al montarse en diferido. Sin desplazamiento vertical:
+   el contenedor ya reserva su alto, y moverlo provocaría CLS. */
+@keyframes scene-in {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes shimmer {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.04);
+  }
+}
+
+/* ============================================================================
+   TEMA SEMÁNTICO
+   ----------------------------------------------------------------------------
+   Dark es el tema primario del sitio. Light está completo, no es un
+   afterthought. Todo componente consume SOLO estas variables semánticas —
+   nunca --color-ink-900 directo — para que el switch de tema sea total.
+   ========================================================================== */
+
+@layer base {
+  :root {
+    color-scheme: dark;
+
+    --surface-base: var(--color-ink-1000);
+    --surface-raised: var(--color-ink-950);
+    --surface-overlay: var(--color-ink-900);
+    --surface-inset: #05040a;
+
+    --text-primary: #f6f5fa;
+    --text-secondary: #a9a6bb;
+    --text-tertiary: #7b7891;
+    --text-onbrand: #ffffff;
+
+    --border-subtle: rgb(255 255 255 / 0.07);
+    --border-default: rgb(255 255 255 / 0.11);
+    --border-strong: rgb(255 255 255 / 0.18);
+
+    --accent: var(--color-brand-500);
+    --accent-hover: var(--color-brand-400);
+    --accent-text: var(--color-brand-300);
+    --accent-soft: rgb(98 84 231 / 0.14);
+    --accent-ring: rgb(146 137 241 / 0.55);
+
+    /* El header lleva fondo SIEMPRE, no solo al hacer scroll: sin él, el texto
+       de la barra se superpone al contenido y la navegación se vuelve
+       ilegible. 0.88 de opacidad se ve como cristal y a la vez tapa. */
+    --glass-bg: rgb(13 12 18 / 0.88);
+    /* Los paneles de menú van casi opacos a propósito. La legibilidad de un
+       menú NO puede depender de `backdrop-filter`: Lightning CSS solo emite la
+       versión con prefijo -webkit-, así que en Firefox no hay blur y un panel
+       al 72% se leía atravesado por el contenido de detrás. */
+    --glass-panel-bg: rgb(16 15 22 / 0.985);
+    --glass-border: rgb(255 255 255 / 0.09);
+    --glass-highlight: inset 0 1px 0 rgb(255 255 255 / 0.08);
+
+    --shadow-ambient: var(--shadow-float);
+
+    /* Segunda voz del titular: la itálica ligera se apoya en un gris alto, no
+       en el acento. Sobre #08070c da 9.1:1 — legible como titular real, no como
+       texto decorativo. */
+    --text-voice-alt: #b9b6c8;
+    /* Línea de la retícula técnica: apenas visible, estructura sin ruido. */
+    --grid-line: rgb(255 255 255 / 0.035);
+  }
+
+  :root[data-theme='light'] {
+    color-scheme: light;
+
+    --surface-base: #ffffff;
+    --surface-raised: var(--color-ink-50);
+    --surface-overlay: #ffffff;
+    --surface-inset: var(--color-ink-100);
+
+    /* #24222f sobre blanco = 14.3:1 · #514e63 = 7.6:1 · #6e6b82 = 5.1:1
+       Los tres pasan AA para texto normal. */
+    --text-primary: var(--color-ink-800);
+    --text-secondary: var(--color-ink-600);
+    --text-tertiary: var(--color-ink-500);
+    --text-onbrand: #ffffff;
+
+    --border-subtle: rgb(26 18 54 / 0.07);
+    --border-default: rgb(26 18 54 / 0.11);
+    --border-strong: rgb(26 18 54 / 0.18);
+
+    --accent: var(--color-brand-500);
+    --accent-hover: var(--color-brand-600);
+    /* En claro el texto de acento usa 600 (#4f3fd4 = 6.8:1 sobre blanco).
+       El 300 sería ilegible. */
+    --accent-text: var(--color-brand-600);
+    --accent-soft: rgb(98 84 231 / 0.09);
+    --accent-ring: rgb(98 84 231 / 0.45);
+
+    --glass-bg: rgb(255 255 255 / 0.9);
+    --glass-panel-bg: rgb(255 255 255 / 0.985);
+    --glass-border: rgb(26 18 54 / 0.08);
+    --glass-highlight: inset 0 1px 0 rgb(255 255 255 / 0.9);
+
+    --shadow-ambient: var(--shadow-raised);
+
+    --text-voice-alt: var(--color-ink-500);
+    --grid-line: rgb(26 18 54 / 0.05);
+  }
+}
+
+/**
+ * SUPERFICIE INVERTIDA
+ *
+ * Una sección que usa la paleta oscura **sin importar el tema de la página**.
+ * Es la estructura de Voximplant: cuerpo claro con secciones oscuras
+ * intercaladas, y el corte entre ambas es lo que da el ritmo.
+ *
+ * Esto rompe a propósito la regla de "theme lock" que este design system tenía
+ * (`ninguna sección invierte`). La referencia fijada por el cliente manda sobre
+ * la preferencia del sistema, y el motivo es sólido: la alternancia ES el efecto
+ * buscado, no un descuido.
+ *
+ * Redefine los MISMOS tokens semánticos que consume todo componente, así que
+ * cualquier tarjeta, botón o texto colocado dentro se adapta sin una sola clase
+ * condicional. Eso es lo que hace que la inversión sea total y no parcial.
+ */
+@layer base {
+  .surface-invert {
+    color-scheme: dark;
+
+    --surface-base: #14082e;
+    --surface-raised: #1c0f3d;
+    --surface-overlay: #251550;
+    --surface-inset: #0d0520;
+
+    --text-primary: #ffffff;
+    --text-secondary: #c4bce0;
+    --text-tertiary: #9a90bd;
+    --text-voice-alt: #cfc8e8;
+
+    --border-subtle: rgb(255 255 255 / 0.1);
+    --border-default: rgb(255 255 255 / 0.16);
+    --border-strong: rgb(255 255 255 / 0.26);
+
+    /* Sobre #14082e el 300 da 7.4:1; el 500 daría 3.1:1 y no pasa AA. */
+    --accent-text: var(--color-brand-300);
+    --accent-soft: rgb(146 137 241 / 0.16);
+
+    --grid-line: rgb(255 255 255 / 0.055);
+
+    /**
+     * El panel de los desplegables también se invierte.
+     *
+     * Sin esto faltaba media inversión y el resultado era invisible: en tema
+     * claro, el desplegable de Servicios tomaba `--glass-panel-bg` blanco del
+     * tema de la página mientras su texto tomaba el `--text-primary` blanco de
+     * esta regla. Blanco sobre blanco.
+     *
+     * La lección general: si `surface-invert` redefine el primer plano, tiene que
+     * redefinir TODAS las superficies que se pintan dentro. Un token de fondo
+     * que se queda fuera produce siempre un par ilegible.
+     */
+    --glass-panel-bg: rgb(28 15 61 / 0.985);
+
+    background-color: var(--surface-base);
+    color: var(--text-primary);
+  }
+
+  /* NOTA: la excepción de `surface-invert` para los assets por tema
+     (`dark-only` / `light-only`) ya no vive aquí. Estuvo en esta capa y no hacía
+     nada: perdía contra las propias utilidades por capa Y por especificidad.
+     Ahora está dentro de ellas, que es donde gana. */
+}
+
+/* Expone los tokens semánticos como utilidades de Tailwind:
+   bg-surface-base, text-secondary, border-subtle, etc. */
+@theme inline {
+  --color-surface-base: var(--surface-base);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-overlay: var(--surface-overlay);
+  --color-surface-inset: var(--surface-inset);
+
+  --color-primary: var(--text-primary);
+  --color-secondary: var(--text-secondary);
+  --color-tertiary: var(--text-tertiary);
+  --color-onbrand: var(--text-onbrand);
+
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-text: var(--accent-text);
+  --color-accent-soft: var(--accent-soft);
+
+  --color-subtle: var(--border-subtle);
+  --color-default: var(--border-default);
+  --color-strong: var(--border-strong);
+}
+
+/* ============================================================================
+   BASE
+   ========================================================================== */
+
+@layer base {
+  * {
+    border-color: var(--border-subtle);
+  }
+
+  html {
+    /* Sin scroll-behavior:smooth global: rompe el salto a anclas para lectores
+       de pantalla y pelea con las page transitions. Se aplica puntualmente. */
+    -webkit-text-size-adjust: 100%;
+    scrollbar-gutter: stable;
+  }
+
+  body {
+    background-color: var(--surface-base);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-feature-settings: 'cv11', 'ss01';
+    font-variation-settings: normal;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    /* balance evita la línea huérfana de una palabra en títulos. */
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* Foco visible SIEMPRE. Nunca outline:none sin reemplazo. */
+  :focus-visible {
+    outline: 2px solid var(--accent-ring);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  ::selection {
+    background-color: var(--accent-soft);
+    color: var(--text-primary);
+  }
+
+  /* Compensa el header sticky al saltar a un ancla. */
+  [id] {
+    scroll-margin-top: 6rem;
+  }
+
+  img,
+  video {
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+/* ── Acordeón nativo ───────────────────────────────────────────────────────
+   `interpolate-size` permite animar hacia `height: auto`, y
+   `transition-behavior: allow-discrete` hace que `content-visibility` participe
+   en la transición. Donde no hay soporte, el panel abre de golpe: el
+   comportamiento nativo, nunca contenido inaccesible. */
+@layer base {
+  :root {
+    interpolate-size: allow-keywords;
+  }
+
+  .accordion-item::details-content {
+    block-size: 0;
+    overflow: clip;
+    opacity: 0;
+    transition:
+      block-size 0.32s var(--ease-in-out-soft),
+      opacity 0.28s var(--ease-in-out-soft),
+      content-visibility 0.32s allow-discrete;
+  }
+
+  .accordion-item[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+  }
+}
+
+/* Alternancia de assets por tema sin JavaScript.
+   El tema oscuro es el estado por defecto de :root, así que en el primer render
+   (antes de hidratar) ya se muestra el asset correcto: cero parpadeo.
+
+   Van como @utility y NO en @layer base: la capa de utilidades de Tailwind gana
+   a la capa base, así que un `block` en el mismo elemento anulaba el
+   `display: none` y se veían los dos logos superpuestos. */
+/**
+ * El asset sigue a la SUPERFICIE, no al tema de la página.
+ *
+ * La excepción de `surface-invert` va aquí dentro, y no en `@layer base`, porque
+ * ahí perdía dos veces: la capa de utilidades gana a la base, y además
+ * `:root[data-theme='light'] .dark-only` (0,3,0) es más específico que
+ * `.surface-invert .dark-only` (0,2,0). El resultado era el logo violeta pintado
+ * sobre el hero violeta en tema claro: invisible.
+ *
+ * `:root[data-theme='light'] .surface-invert &` sube a (0,4,0) y va después en el
+ * orden de origen, así que gana sin `!important`.
+ */
+@utility dark-only {
+  display: block;
+
+  :root[data-theme='light'] & {
+    display: none;
+  }
+
+  /* Dentro de una franja invertida manda el asset para fondo oscuro, aunque la
+     página esté en claro. */
+  :root[data-theme='light'] .surface-invert & {
+    display: block;
+  }
+}
+
+@utility light-only {
+  display: none;
+
+  :root[data-theme='light'] & {
+    display: block;
+  }
+
+  :root[data-theme='light'] .surface-invert & {
+    display: none;
+  }
+}
+
+/* ============================================================================
+   UTILIDADES DE COMPOSICIÓN
+   ========================================================================== */
+
+@utility container-page {
+  width: 100%;
+  margin-inline: auto;
+  max-width: 84rem;
+  padding-inline: 1.25rem;
+
+  @media (width >= 48rem) {
+    padding-inline: 2rem;
+  }
+
+  @media (width >= 80rem) {
+    padding-inline: 2.5rem;
+  }
+}
+
+/* Ritmo vertical único para todas las secciones. */
+@utility section-y {
+  padding-block: 4.5rem;
+
+  @media (width >= 48rem) {
+    padding-block: 7rem;
+  }
+
+  @media (width >= 80rem) {
+    padding-block: 8.5rem;
+  }
+}
+
+/* Glass real: blur + borde de 1px + highlight interior para simular la
+   refracción del canto. Con fallback sólido bajo prefers-reduced-transparency. */
+@utility glass {
+  background-color: var(--glass-bg);
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  box-shadow: var(--glass-highlight);
+}
+
+/* Superficie para menús desplegables y overlays: prácticamente opaca.
+   El blur es un extra estético, nunca lo que hace legible el contenido. */
+@utility glass-panel {
+  background-color: var(--glass-panel-bg);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid var(--border-default);
+  box-shadow: var(--shadow-float), var(--glass-highlight);
+}
+
+/**
+ * Segunda voz del titular.
+ *
+ * Sustituye al degradado de texto, que está prohibido: el énfasis se hace con
+ * peso y estilo, no con color. Es el movimiento de Floria — una palabra en
+ * itálica ligera y a menor opacidad contra el resto en negra — y funciona porque
+ * son dos voces de la MISMA familia, no dos tipografías distintas.
+ */
+@utility voice-alt {
+  font-weight: 300;
+  font-style: italic;
+  color: var(--text-voice-alt);
+  /* La itálica con descendentes (g, y, p) se recorta con leading cerrado. */
+  padding-bottom: 0.08em;
+}
+
+/* Borde degradado de 1px sin pseudo-elementos anidados. */
+@utility border-gradient {
+  position: relative;
+  background:
+    linear-gradient(var(--surface-raised), var(--surface-raised)) padding-box,
+    linear-gradient(140deg, var(--border-strong), transparent 45%, var(--border-subtle)) border-box;
+  border: 1px solid transparent;
+}
+
+/* Malla de puntos sutil para fondos de sección. */
+/**
+ * Retícula técnica de líneas finas.
+ *
+ * Reemplaza la malla de puntos. Las líneas leen como plano constructivo —
+ * apropiado para una empresa que construye software— y dan una estructura que
+ * la imagen puede romper al sangrar por encima. Los puntos solo hacían textura.
+ */
+@utility bg-grid {
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 88px 88px;
+  /* La retícula se desvanece hacia abajo para no competir con el contenido. */
+  mask-image: linear-gradient(to bottom, black, transparent 78%);
+  -webkit-mask-image: linear-gradient(to bottom, black, transparent 78%);
+}
+
+/**
+ * Canto luminoso: una línea de 1px que capta luz en el borde superior.
+ *
+ * Es lo que hace que una superficie se lea como material y no como un
+ * rectángulo pintado. El violeta aparece aquí como LUZ, no como relleno plano.
+ */
+@utility edge-lit {
+  position: relative;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(
+      160deg,
+      rgb(146 137 241 / 0.45),
+      rgb(146 137 241 / 0.06) 28%,
+      transparent 55%
+    );
+    mask: linear-gradient(black, black) content-box exclude,
+      linear-gradient(black, black);
+    -webkit-mask: linear-gradient(black, black) content-box exclude,
+      linear-gradient(black, black);
+    pointer-events: none;
+  }
+}
+
+/**
+ * Nota sobre el sangrado a borde completo.
+ *
+ * No existe una utilidad `bleed-*`. Se intentó con `margin-right` calculado
+ * desde `100vw` y estaba mal por una razón medible: **`100vw` incluye la barra
+ * de scroll y el contenedor no.** Con `scrollbar-gutter: stable` reservando
+ * 15px, el contenido quedaba con 41px de margen izquierdo y 56px de derecho
+ * —corrido— y la imagen nunca llegaba al borde.
+ *
+ * El sangrado se hace con posicionamiento absoluto contra la sección
+ * (`lg:absolute lg:right-0`), que sí se mide contra el ancho útil real. Ver
+ * `src/features/blocks/hero.tsx`.
+ */
+
+/**
+ * Corte diagonal al pie de una sección.
+ *
+ * La firma visual de Voximplant: la sección oscura no termina en una línea
+ * recta, se corta en diagonal hacia la siguiente. Con `clip-path` no cuesta
+ * nada — es geometría, no un efecto — y el ángulo se mantiene constante porque
+ * se expresa en porcentaje de la altura, no en grados.
+ *
+ * El padding inferior extra lo aporta quien la usa: la esquina baja se come
+ * espacio y el contenido no puede quedar dentro del corte.
+ */
+/* Puntos de luz de la escena de nodos. Las rutas coinciden con dos aristas
+   declaradas en node-field.tsx: nodo 0 → 2 y nodo 2 → 4. */
+@layer base {
+  .node-pulse {
+    offset-rotate: 0deg;
+    animation: node-travel 5.5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  }
+
+  .node-pulse-a {
+    offset-path: path('M 140 300 L 400 355');
+  }
+
+  .node-pulse-b {
+    offset-path: path('M 400 355 L 660 366');
+    animation-delay: 2.4s;
+    animation-duration: 6.2s;
+  }
+
+  /**
+   * Capas de la escena del hero.
+   *
+   * Las duraciones son deliberadamente PRIMAS entre sí (7s, 9s, 11s, 13s): con
+   * periodos múltiplos, todas las capas coinciden en su punto alto cada pocos
+   * ciclos y la escena entera late al unísono, que es exactamente lo que delata
+   * una animación barata. Con periodos primos el patrón tarda minutos en
+   * repetirse y el movimiento se lee orgánico.
+   *
+   * `will-change` NO se declara: son transformaciones sobre pocos elementos y
+   * el navegador ya las promueve. Declararlo en 14 capas reserva memoria de GPU
+   * sin ganancia medible.
+   */
+  .scene-layer {
+    animation: scene-float var(--dur, 9s) var(--ease-in-out-soft) var(--delay, 0s) infinite;
+    transform-origin: center;
+  }
+
+  .scene-halo {
+    animation: scene-pulse var(--dur, 7s) var(--ease-in-out-soft) var(--delay, 0s) infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .scene-blink {
+    animation: scene-blink var(--dur, 11s) var(--ease-out-quart) var(--delay, 0s) infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .scene-mount {
+    animation: scene-in 0.7s var(--ease-out-expo) both;
+  }
+
+  /**
+   * EL MOMENTO AUTORIZADO.
+   *
+   * El keyframe `hero-sweep` existía sin ninguna clase que lo consumiera: el
+   * gesto estaba escrito y no se ejecutaba nunca. Aquí queda conectado.
+   *
+   * Solo se aplica a la ilustración del hero cuando viene del CMS. La escena en
+   * SVG usa `scene-mount`, más contenido: barrer con `clip-path` una pieza que
+   * además está flotando por dentro sería dos gestos peleándose.
+   */
+  .hero-reveal {
+    animation: hero-sweep 1.1s var(--ease-out-expo) both;
+  }
+
+  /* Rutas de la luz viajera. Coinciden con dos aristas declaradas en
+     hero-scene.tsx: móvil → web y web → IA. */
+  .hs-travel-a {
+    offset-path: path('M 205 356 L 612 418');
+    animation-duration: 6s;
+  }
+
+  .hs-travel-b {
+    offset-path: path('M 612 418 L 836 278');
+    animation-delay: 2.8s;
+    animation-duration: 7s;
+  }
+
+  /* Rutas de la escena de flujo: teléfono → asistente → calendario. Coinciden
+     con las dos líneas punteadas de flow-scene.tsx. El desfase de la segunda
+     hace que la luz se lea avanzando por el circuito, no rebotando. */
+  .fs-travel-a {
+    offset-path: path('M 215 215 L 405 215');
+    animation-duration: 4s;
+  }
+
+  .fs-travel-b {
+    offset-path: path('M 525 215 L 700 215');
+    animation-delay: 1.6s;
+    animation-duration: 4.4s;
+  }
+
+  /**
+   * Por debajo de 768px la escena no se anima.
+   *
+   * La referencia resuelve esto sirviendo un PNG distinto en móvil. Aquí es el
+   * mismo SVG con las animaciones apagadas: un bucle infinito de 14 capas en un
+   * teléfono gasta batería en un elemento que además queda medio recortado por
+   * el viewBox, y nadie lo está mirando — a esa anchura el titular ocupa la
+   * pantalla entera.
+   */
+  @media (width < 48rem) {
+    .scene-layer,
+    .scene-halo,
+    .scene-blink,
+    .node-pulse {
+      animation: none;
+    }
+
+    /* Sin la animación, los elementos que existen SOLO como parpadeo se
+       quedarían con la opacidad del keyframe inicial (0) o a 1 según el
+       navegador. Se fijan visibles. */
+    .scene-blink {
+      opacity: 1;
+    }
+
+    /*
+      Los halos SÍ necesitan opacidad explícita, y su ausencia era un fallo.
+
+      `scene-halo` vive entera dentro de `scene-pulse`: la clase no declara
+      `opacity`, la anima. Al apagar la animación aquí, cada halo caía a la
+      opacidad por defecto —1— y se convertía en un manchón del color de acento
+      encima del texto. En móvil eso afectaba a las cifras de métricas, al foco de
+      servicio, al bento de servicios y a la franja de portafolio: fondo saturado
+      y texto ilegible, que es justo lo que se reportó.
+
+      Se fija al extremo BAJO de su propio pulso, así que cada halo conserva la
+      sutileza con la que se diseñó en vez de un valor único inventado aquí. El
+      0.25 de respaldo es el mismo por defecto que usa el keyframe.
+    */
+    .scene-halo {
+      opacity: var(--pulse-min, 0.25);
+    }
+
+    /* La luz viajera sin animación se apila en el origen de la ruta: estorba. */
+    .node-pulse {
+      display: none;
+    }
+  }
+}
+
+/* ============================================================================
+   CORTES DIAGONALES — la geometría de la referencia
+   ----------------------------------------------------------------------------
+   Analizado del CSS de producción de voximplant.com. Dos hallazgos que separan
+   esto de un `skewY` genérico:
+
+   1. El borde inferior del hero NO es una recta. Tiene DOS pendientes con un
+      quiebre: baja de derecha a izquierda hasta un vértice situado al 19% del
+      ancho, y desde ahí vuelve a subir hacia la esquina izquierda. Es lo que
+      hace que el corte se lea como un plano inclinado y no como un triángulo
+      pegado.
+
+   2. La geometría cambia en cada breakpoint, y no por escala: en móvil es una
+      recta suave (5%), y el quiebre solo aparece a partir de 992px. En un
+      viewport estrecho, un vértice interior se lee como un defecto de render.
+
+   Se expresa en PORCENTAJE de la altura, no en rem: así el ángulo se mantiene
+   proporcional cuando la sección crece con el contenido. Es la misma decisión
+   que toma la referencia.
+
+   Quien use estas utilidades debe añadir padding vertical extra — el corte se
+   come alto real y el contenido no puede caer dentro de la diagonal.
+   ========================================================================== */
+
+/** Pie del hero: dos pendientes con quiebre a la izquierda. */
+@utility cut-hero {
+  clip-path: polygon(0 0, 100% 0, 100% 95%, 0 100%);
+
+  @media (width >= 48rem) {
+    clip-path: polygon(0 0, 100% 0, 100% 89%, 0 100%);
+  }
+
+  @media (width >= 62rem) {
+    clip-path: polygon(0 0, 100% 0, 100% 88%, 11% 100%, 0 96%);
+  }
+
+  @media (width >= 75rem) {
+    clip-path: polygon(0 0, 100% 0, 100% 87%, 19% 100%, 0 92%);
+  }
+}
+
+/** Corte simple al pie. El caballo de batalla entre dos secciones. */
+@utility cut-bottom {
+  clip-path: polygon(0 0, 100% 0, 100% 96%, 0 100%);
+
+  @media (width >= 48rem) {
+    clip-path: polygon(0 0, 100% 0, 100% 93%, 0 100%);
+  }
+}
+
+/** Pie invertido: la esquina baja es la izquierda. Alterna el sentido para que
+    dos cortes seguidos no se lean como una repetición. */
+@utility cut-bottom-rev {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 96%);
+
+  @media (width >= 48rem) {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 93%);
+  }
+}
+
+/**
+ * Franja intermedia: corte arriba y abajo, con quiebre a la derecha.
+ *
+ * Los dos ángulos van en el MISMO sentido, no en espejo: la banda se lee como
+ * un plano inclinado que cruza la página. En espejo daría un rombo, que es otra
+ * cosa. El vértice al 85% es el de la banda de reseñas de la referencia.
+ */
+/**
+ * Franja con corte arriba y abajo.
+ *
+ * Profundidades en PX, no en porcentaje. En porcentaje el corte crece con el
+ * alto de la sección, y el padding que lo compensa es fijo: en la franja de
+ * portafolio, que con la tarjeta destacada mide 1531px, el 18% del borde
+ * izquierdo se comía 275px mientras el `pb-40` solo aportaba 160 — la etiqueta
+ * "Inteligencia artificial" de la tarjeta destacada quedaba 71px DENTRO de la
+ * zona recortada y desaparecía.
+ *
+ * En px el corte es constante, así que el padding sí puede compensarlo y la
+ * garantía se sostiene con cualquier cantidad de contenido. Los valores están
+ * por debajo del `py-32/40` de la franja, que es lo que deja el margen.
+ */
+@utility cut-band {
+  clip-path: polygon(0 40px, 100% 0, 100% calc(100% - 40px), 0 100%);
+
+  @media (width >= 48rem) {
+    clip-path: polygon(0 72px, 100% 0, 100% calc(100% - 72px), 85% 100%, 0 calc(100% - 120px));
+  }
+
+  @media (width >= 62rem) {
+    clip-path: polygon(0 96px, 100% 0, 100% calc(100% - 96px), 85% 100%, 0 calc(100% - 140px));
+  }
+}
+
+/** Corte solo en la cabecera de la sección. */
+@utility cut-top {
+  clip-path: polygon(0 4%, 100% 0, 100% 100%, 0 100%);
+
+  @media (width >= 48rem) {
+    clip-path: polygon(0 7%, 100% 0, 100% 100%, 0 100%);
+  }
+}
+
+/**
+ * NOTA: no existe una utilidad de «cuña».
+ *
+ * La referencia usa dos mecanismos para las diagonales: recortar la sección con
+ * `clip-path` (lo de arriba) o apoyar sobre la sección ANTERIOR un bloque del
+ * color de la siguiente, recortado en triángulo, para que el color trepe en
+ * diagonal. Se implementó el segundo y se retiró, con motivo:
+ *
+ * La cuña se apoya encima de la sección de arriba por TODA su altura —15rem en
+ * desktop—, así que solo es segura cuando ahí abajo hay hueco garantizado. En el
+ * detalle de portafolio tapó por completo las etiquetas del stack, que terminan
+ * pegadas al borde de su sección. Y no hay forma de arreglarlo con z-index: un
+ * elemento posicionado siempre pinta sobre el contenido en flujo normal.
+ *
+ * Un mecanismo cuya corrección depende de cuánto contenido tenga la sección
+ * vecina es un bug esperando su turno. `cut-top` da el mismo resultado visual y
+ * no puede comerse contenido ajeno.
+ */
+
+@utility horizon {
+  position: relative;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    height: 1px;
+    background: linear-gradient(
+      to right,
+      transparent,
+      var(--border-subtle) 18%,
+      rgb(146 137 241 / 0.32) 50%,
+      var(--border-subtle) 82%,
+      transparent
+    );
+  }
+}
+
+/**
+ * Marcas de esquina, tipo visor de instrumento.
+ *
+ * Cuatro ángulos de 1px en las esquinas de una superficie. Son geometría
+ * dibujada con gradientes — no glifos unicode, que están prohibidos como
+ * sistema de iconos. Aportan precisión técnica sin añadir ni un nodo al DOM.
+ */
+@utility corner-ticks {
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    --tick: 14px;
+    --c: rgb(146 137 241 / 0.5);
+    background:
+      linear-gradient(var(--c), var(--c)) 0 0 / 1px var(--tick) no-repeat,
+      linear-gradient(var(--c), var(--c)) 0 0 / var(--tick) 1px no-repeat,
+      linear-gradient(var(--c), var(--c)) 100% 0 / 1px var(--tick) no-repeat,
+      linear-gradient(var(--c), var(--c)) 100% 0 / var(--tick) 1px no-repeat,
+      linear-gradient(var(--c), var(--c)) 0 100% / 1px var(--tick) no-repeat,
+      linear-gradient(var(--c), var(--c)) 0 100% / var(--tick) 1px no-repeat,
+      linear-gradient(var(--c), var(--c)) 100% 100% / 1px var(--tick) no-repeat,
+      linear-gradient(var(--c), var(--c)) 100% 100% / var(--tick) 1px no-repeat;
+  }
+}
+
+/**
+ * Wordmark gigante de fondo, en contorno.
+ *
+ * El movimiento de Floria en el footer, pero con `text-stroke` en vez de relleno
+ * a baja opacidad: el contorno lee como plano técnico y no como una marca de
+ * agua. Es decorativo, así que va con aria-hidden y no participa del flujo.
+ */
+@utility wordmark-ghost {
+  -webkit-text-stroke: 1px var(--border-default);
+  color: transparent;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 0.78;
+  user-select: none;
+}
+
+@utility marquee-mask {
+  mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+}
+
+/* ============================================================================
+   ACCESIBILIDAD
+   ========================================================================== */
+
+/**
+ * `backdrop-filter` sin prefijo, forzado.
+ *
+ * Lightning CSS (el minificador de Tailwind v4) colapsa la declaración y solo
+ * emite `-webkit-backdrop-filter`. Firefox soporta la versión estándar pero NO
+ * la prefijada, así que se quedaba sin blur. Dentro de un `@supports` que
+ * pregunta justo por esa propiedad, el minificador no puede eliminarla.
+ *
+ * Es una mejora, no un requisito: las superficies ya son legibles sin blur
+ * gracias a su opacidad.
+ */
+@supports (backdrop-filter: blur(1px)) {
+  .glass {
+    backdrop-filter: blur(18px) saturate(180%);
+  }
+  .glass-panel {
+    backdrop-filter: blur(20px) saturate(160%);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .glass-panel {
+    background-color: var(--surface-overlay);
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --text-secondary: #d6d4e0;
+    --border-default: rgb(255 255 255 / 0.24);
+  }
+  :root[data-theme='light'] {
+    --text-secondary: var(--color-ink-800);
+    --border-default: rgb(26 18 54 / 0.28);
+  }
+}
+
+/* Al imprimir (o generar un PDF) no hay scroll ni IntersectionObserver, así que
+   todo lo que espera un reveal debe estar visible. */
+@media print {
+  [data-reveal],
+  .stagger-item,
+  .reveal-css,
+  .reveal-css-left,
+  .page-enter,
+  .hero-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+    clip-path: none !important;
+    filter: none !important;
+  }
+
+  .accordion-item::details-content {
+    block-size: auto !important;
+    opacity: 1 !important;
+  }
+}
+
+/* Corta toda animación, incluida la de terceros. Motion además respeta
+   useReducedMotion en JS; esto es el cinturón de seguridad en CSS. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

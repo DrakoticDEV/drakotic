@@ -1,0 +1,38 @@
+# dependencias
+node_modules
+.pnp
+.pnp.js
+
+# build
+.next
+out
+build
+dist
+
+# entorno
+.env
+.env.local
+.env*.local
+
+# tipos generados por payload (se regeneran con npm run generate:types)
+# se versionan a propósito para que el typecheck funcione en CI sin DB
+# src/payload/payload-types.ts
+
+# runtime
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# uploads locales (en producción van a Supabase Storage)
+/public/media
+
+# scratch de skills
+.impeccable/cache
